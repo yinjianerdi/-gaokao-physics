@@ -83,6 +83,14 @@ os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'), ex
 
 db.init_app(app)
 
+# 首次启动时自动初始化数据库
+# 本地已有数据时跳过，Zeabur 首次部署时自动建表并导入
+with app.app_context():
+    try:
+        init_database()
+    except Exception:
+        pass  # 数据库已有数据，跳过初始化
+
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
@@ -1041,6 +1049,8 @@ def server_error(e):
 def init_database():
     """初始化数据库与默认数据"""
     with app.app_context():
+        # 清理残留的事务状态（重要：避免重复运行报错）
+        db.session.rollback()
         db.create_all()
 
         # 创建默认管理员
