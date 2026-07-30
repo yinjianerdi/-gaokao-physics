@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}资料下载 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="list-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">download</span> 资料下载</h1>
+            <p>下载全部题目或精选套卷，离线学习更方便</p>
+        </div>
+
+        <!-- 全部题库下载 -->
+        <section class="section" style="padding-top:0;">
+            <div class="section-header">
+                <h2 class="section-title">全部题库下载</h2>
+                <p class="section-desc">下载完整题库，随时随地学习</p>
+            </div>
+            <div class="download-grid">
+                <a href="{{ url_for('download_all_questions', format='txt') }}" class="download-card">
+                    <span class="material-icons">description</span>
+                    <h3>全部题库 (TXT)</h3>
+                    <p>纯文本格式，包含所有题目及参考答案</p>
+                    <span class="btn btn-primary btn-sm">
+                        <span class="material-icons">download</span> 下载
+                    </span>
+                </a>
+                <a href="{{ url_for('download_all_questions', format='pdf') }}" class="download-card">
+                    <span class="material-icons">picture_as_pdf</span>
+                    <h3>全部题库 (PDF)</h3>
+                    <p>PDF格式，排版精美，适合打印</p>
+                    <span class="btn btn-primary btn-sm">
+                        <span class="material-icons">download</span> 下载
+                    </span>
+                </a>
+            </div>
+        </section>
+
+        <!-- 套卷下载 -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">套卷下载</h2>
+                <p class="section-desc">精选高考真题与名校模拟卷</p>
+            </div>
+            <div class="download-grid">
+                {% for exam in exams %}
+                <div class="download-card">
+                    <span class="material-icons">school</span>
+                    <h3>{{ exam.name }}</h3>
+                    <p>
+                        {% if exam.year %}{{ exam.year }}年{% endif %}
+                        {% if exam.province %}{{ exam.province }}{% endif %}
+                        · {{ exam.question_count }}题
+                    </p>
+                    <a href="{{ url_for('download_exam', id=exam.id) }}" class="btn btn-outline btn-sm">
+                        <span class="material-icons">download</span> 下载
+                    </a>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <span class="material-icons empty-icon">cloud_download</span>
+                    <p>暂无试卷可供下载</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

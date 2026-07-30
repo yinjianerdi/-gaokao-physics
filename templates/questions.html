@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}题库 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="list-page">
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1><span class="material-icons">menu_book</span> 全部题目</h1>
+            <p>按知识模块分类整理，针对性训练</p>
+        </div>
+
+        <!-- 搜索栏 -->
+        <div class="search-bar">
+            <span class="material-icons">search</span>
+            <input type="text" id="searchInput" class="form-control" placeholder="搜索题目..."
+                   value="{{ keyword or '' }}">
+        </div>
+
+        <div class="list-layout">
+            <!-- 侧边栏 -->
+            <aside class="list-sidebar">
+                <div class="sidebar-section">
+                    <h3>分类筛选</h3>
+                    <ul class="category-filter">
+                        <li>
+                            <a href="{{ url_for('questions', qtype=current_type, difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                               class="filter-link {% if not current_category %}active{% endif %}">
+                                全部
+                            </a>
+                        </li>
+                        {% for cat in categories %}
+                        <li>
+                            <a href="{{ url_for('questions', category=cat.id, qtype=current_type, difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                               class="filter-link {% if current_category == cat.id %}active{% endif %}">
+                                <span class="material-icons filter-icon">{{ cat.icon or 'book' }}</span>
+                                {{ cat.name }}
+                                <span class="filter-count">{{ cat.question_count }}</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>题型筛选</h3>
+                    <div class="sort-filter">
+                        <a href="{{ url_for('questions', category=current_category, qtype='', difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                           class="sort-btn {% if not current_type %}active{% endif %}">
+                            全部
+                        </a>
+                        <a href="{{ url_for('questions', category=current_category, qtype='single_choice', difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                           class="sort-btn {% if current_type == 'single_choice' %}active{% endif %}">
+                            <span class="material-icons">check_circle</span> 单选
+                        </a>
+                        <a href="{{ url_for('questions', category=current_category, qtype='multi_choice', difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                           class="sort-btn {% if current_type == 'multi_choice' %}active{% endif %}">
+                            <span class="material-icons">check_box</span> 多选
+                        </a>
+                        <a href="{{ url_for('questions', category=current_category, qtype='experiment', difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                           class="sort-btn {% if current_type == 'experiment' %}active{% endif %}">
+                            <span class="material-icons">science</span> 实验
+                        </a>
+                        <a href="{{ url_for('questions', category=current_category, qtype='calculation', difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                           class="sort-btn {% if current_type == 'calculation' %}active{% endif %}">
+                            <span class="material-icons">calculate</span> 计算
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>难度筛选</h3>
+                    <div class="difficulty-filter">
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty='', sort=current_sort, keyword=keyword) }}"
+                           class="diff-btn {% if not current_diff %}active{% endif %}">全部</a>
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty=1, sort=current_sort, keyword=keyword) }}"
+                           class="diff-btn {% if current_diff == 1 %}active{% endif %}">1基础</a>
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty=2, sort=current_sort, keyword=keyword) }}"
+                           class="diff-btn {% if current_diff == 2 %}active{% endif %}">2中档</a>
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty=3, sort=current_sort, keyword=keyword) }}"
+                           class="diff-btn {% if current_diff == 3 %}active{% endif %}">3压轴</a>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>排序方式</h3>
+                    <div class="sort-filter">
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty=current_diff, sort='latest', keyword=keyword) }}"
+                           class="sort-btn {% if current_sort == 'latest' or not current_sort %}active{% endif %}">
+                            <span class="material-icons">schedule</span> 最新
+                        </a>
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty=current_diff, sort='popular', keyword=keyword) }}"
+                           class="sort-btn {% if current_sort == 'popular' %}active{% endif %}">
+                            <span class="material-icons">trending_up</span> 最热
+                        </a>
+                        <a href="{{ url_for('questions', category=current_category, qtype=current_type, difficulty=current_diff, sort='hardest', keyword=keyword) }}"
+                           class="sort-btn {% if current_sort == 'hardest' %}active{% endif %}">
+                            <span class="material-icons">whatshot</span> 最难
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sidebar-download">
+                    <a href="{{ url_for('download_all_questions') }}" class="btn btn-primary btn-block">
+                        <span class="material-icons">download</span> 下载全部题目
+                    </a>
+                </div>
+            </aside>
+
+            <!-- 题目列表 -->
+            <div class="list-main">
+                {% if questions %}
+                <div class="list-info">
+                    <span>共 {{ pagination.total }} 道题目</span>
+                </div>
+                <div class="question-list">
+                    {% for q in questions %}
+                    <a href="{{ url_for('question_detail', id=q.id) }}" class="qli">
+                        <div class="qli-top">
+                            <h3 class="qli-title">
+                                {% if q.question_type %}
+                                <span class="q-type-badge {{ q.question_type }}">
+                                    {% if q.question_type == 'single_choice' %}单选
+                                    {% elif q.question_type == 'multi_choice' %}多选
+                                    {% elif q.question_type == 'experiment' %}实验
+                                    {% elif q.question_type == 'calculation' %}计算
+                                    {% else %}{{ q.question_type }}{% endif %}
+                                </span>
+                                {% endif %}
+                                {{ q.title }}
+                            </h3>
+                            <div class="qli-stars">
+                                {% for i in range(q.difficulty) %}
+                                <span>★</span>
+                                {% endfor %}
+                                {% for i in range(3 - q.difficulty) %}
+                                <span class="dim">★</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="qli-preview">{{ q.content[:150] }}{% if q.content|length > 150 %}...{% endif %}</p>
+                        <div class="qli-footer">
+                            <div class="qli-tags">
+                                <span class="qli-tag">{{ q.category.name }}</span>
+                            </div>
+                            <div class="qli-meta">
+                                <span><span class="material-icons">visibility</span> {{ q.view_count }}</span>
+                                <span><span class="material-icons">download</span> {{ q.download_count }}</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <!-- 分页 -->
+                {% if pagination.pages > 1 %}
+                <div class="pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('questions', page=pagination.prev_num, category=current_category, qtype=current_type, difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                       class="page-btn">
+                        <span class="material-icons">chevron_left</span>
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                    <a href="{{ url_for('questions', page=page_num, category=current_category, qtype=current_type, difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                       class="page-btn {% if page_num == pagination.page %}active{% endif %}">
+                        {{ page_num }}
+                    </a>
+                    {% else %}
+                    <span class="page-ellipsis">...</span>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('questions', page=pagination.next_num, category=current_category, qtype=current_type, difficulty=current_diff, sort=current_sort, keyword=keyword) }}"
+                       class="page-btn">
+                        <span class="material-icons">chevron_right</span>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% else %}
+                <div class="empty-state">
+                    <span class="material-icons empty-icon" style="font-size:80px;">library_books</span>
+                    <h2>暂无题目</h2>
+                    <p>该分类下还没有题目，你可以上传好题或去看看其他分类。</p>
+                    <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                        <span class="material-icons">upload</span> 上传题目
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        var timer = null;
+        searchInput.addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                var q = this.value.trim();
+                window.location.href = '{{ url_for("questions") }}?keyword=' + encodeURIComponent(q);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

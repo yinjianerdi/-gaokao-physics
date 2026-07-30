@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}注册 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <span class="material-icons auth-icon">person_add</span>
+                    <h2>加入我们</h2>
+                    <p>注册账号，开始分享与学习</p>
+                </div>
+                <form method="POST" class="auth-form">
+                    <div class="form-group">
+                        <label for="username">
+                            <span class="material-icons">person</span>
+                            用户名
+                        </label>
+                        <input type="text" id="username" name="username" class="form-control"
+                               placeholder="选择一个用户名" required autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">
+                            <span class="material-icons">email</span>
+                            邮箱 (选填)
+                        </label>
+                        <input type="email" id="email" name="email" class="form-control"
+                               placeholder="your@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">
+                            <span class="material-icons">lock</span>
+                            密码
+                        </label>
+                        <input type="password" id="password" name="password" class="form-control"
+                               placeholder="至少6位密码" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm_password">
+                            <span class="material-icons">lock_reset</span>
+                            确认密码
+                        </label>
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-control"
+                               placeholder="再次输入密码" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <span class="material-icons">person_add</span> 注册
+                    </button>
+                </form>
+                <div class="auth-footer">
+                    <p>已有账号？<a href="{{ url_for('login') }}">立即登录</a></p>
+                </div>
+            </div>
+            <div class="auth-side">
+                <div class="auth-quote">
+                    <span class="material-icons">format_quote</span>
+                    <blockquote>加入我们，与志同道合的伙伴一起攻克物理难题。</blockquote>
+                </div>
+                <div class="auth-benefits">
+                    <div class="benefit-item">
+                        <span class="material-icons">quiz</span>
+                        <span>访问全部题库</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="material-icons">comment</span>
+                        <span>参与题目讨论</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="material-icons">upload</span>
+                        <span>分享你的好题</span>
+                    </div>
+                    <div class="benefit-item">
+                        <span class="material-icons">feedback</span>
+                        <span>提出改进建议</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

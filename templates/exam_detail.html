@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.name }} - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+    <div class="container">
+        <!-- 面包屑 -->
+        <nav class="breadcrumb">
+            <a href="{{ url_for('index') }}">首页</a>
+            <span class="material-icons">chevron_right</span>
+            <a href="{{ url_for('exams') }}">套卷专区</a>
+            <span class="material-icons">chevron_right</span>
+            <span>{{ exam.name }}</span>
+        </nav>
+
+        <!-- 套卷头部 -->
+        <div class="detail-card">
+            <div class="detail-header">
+                <h1 class="detail-title">{{ exam.name }}</h1>
+                <div class="detail-meta">
+                    <span class="exam-type {{ exam.exam_type }}">
+                        {% if exam.exam_type == 'gaokao' %}高考真题
+                        {% elif exam.exam_type == 'mock' %}名校模拟
+                        {% else %}{{ exam.exam_type }}{% endif %}
+                    </span>
+                    {% if exam.year %}
+                    <span class="meta-tag">
+                        <span class="material-icons">calendar_today</span> {{ exam.year }}年
+                    </span>
+                    {% endif %}
+                    {% if exam.province %}
+                    <span class="meta-tag">
+                        <span class="material-icons">location_on</span> {{ exam.province }}
+                    </span>
+                    {% endif %}
+                    <span class="meta-tag">
+                        <span class="material-icons">quiz</span> {{ questions|length }} 题
+                    </span>
+                </div>
+            </div>
+
+            {% if exam.description %}
+            <p style="color:var(--text-secondary);margin-bottom:16px;">{{ exam.description }}</p>
+            {% endif %}
+
+            <div class="detail-actions">
+                <a href="{{ url_for('download_exam', id=exam.id) }}" class="btn btn-primary">
+                    <span class="material-icons">download</span> 下载本套试卷
+                </a>
+            </div>
+        </div>
+
+        <!-- 题目列表 -->
+        <h2 style="font-size:18px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            <span class="material-icons">list_alt</span> 试卷题目
+        </h2>
+
+        <div class="question-list">
+            {% for q in questions %}
+            <a href="{{ url_for('question_detail', id=q.id) }}" class="qli">
+                <div class="qli-top">
+                    <h3 class="qli-title">
+                        {% if q.question_type %}
+                        <span class="q-type-badge {{ q.question_type }}">
+                            {% if q.question_type == 'single_choice' %}单选
+                            {% elif q.question_type == 'multi_choice' %}多选
+                            {% elif q.question_type == 'experiment' %}实验
+                            {% elif q.question_type == 'calculation' %}计算
+                            {% else %}{{ q.question_type }}{% endif %}
+                        </span>
+                        {% endif %}
+                        {{ q.title }}
+                    </h3>
+                    <div class="qli-stars">
+                        {% for i in range(q.difficulty) %}
+                        <span>★</span>
+                        {% endfor %}
+                        {% for i in range(3 - q.difficulty) %}
+                        <span class="dim">★</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <p class="qli-preview">{{ q.content[:150] }}{% if q.content|length > 150 %}...{% endif %}</p>
+                <div class="qli-footer">
+                    <div class="qli-tags">
+                        <span class="qli-tag">{{ q.category.name }}</span>
+                        {% if q.sort_order %}
+                        <span class="qli-tag">第{{ q.sort_order }}题</span>
+                        {% endif %}
+                    </div>
+                    <div class="qli-meta">
+                        <span><span class="material-icons">visibility</span> {{ q.view_count }}</span>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon" style="font-size:80px;">library_books</span>
+                <h2>暂无题目</h2>
+                <p>该套卷还没有收录题目。</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}高中物理好题分享{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='fc-icon/fcicon.css') }}">
+    {% block extra_head %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script>
+    // 用户菜单点击外部关闭（立即执行，不依赖 defer）
+    document.addEventListener('click', function(e) {
+        var dd = document.getElementById('userDropdown');
+        if (dd && !dd.contains(e.target)) {
+            dd.classList.remove('open');
+        }
+    });
+    </script>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('index') }}" class="nav-logo">
+                <span class="material-icons">bolt</span>
+                <span class="logo-text">物理好题</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-label="菜单">
+                <span class="material-icons">menu</span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="{{ url_for('index') }}" class="nav-link">首页</a></li>
+                <li class="dropdown">
+                    <a href="#" class="nav-link dropdown-toggle">
+                        题库 <span class="material-icons dropdown-icon">expand_more</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a href="{{ url_for('questions') }}"><span class="material-icons">menu_book</span> 全部题目</a></li>
+                        <li><a href="{{ url_for('exams') }}"><span class="material-icons">school</span> 套卷专区</a></li>
+                        <li><a href="{{ url_for('answers') }}"><span class="material-icons">check_circle</span> 参考答案</a></li>
+                        <li><a href="{{ url_for('download_all_questions') }}"><span class="material-icons">download</span> 下载全部</a></li>
+                    </ul>
+                </li>
+                <li><a href="{{ url_for('upload') }}" class="nav-link">上传题目</a></li>
+                <li><a href="{{ url_for('mailbox') }}" class="nav-link">留言信箱</a></li>
+                {% if current_user.is_authenticated and current_user.is_reviewer() %}
+                <li><a href="{{ url_for('admin_dashboard') }}" class="nav-link admin-link">管理</a></li>
+                {% endif %}
+            </ul>
+            <div class="nav-auth">
+                <!-- 搜索 -->
+                <div class="search-bar" style="position:relative;margin-bottom:0;">
+                    <span class="material-icons" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:18px;">search</span>
+                    <input type="text" id="searchInput" class="form-control" placeholder="搜索题目..."
+                           style="padding-left:36px;width:200px;font-size:13px;height:36px;border-radius:18px;">
+                    <div class="search-results" id="searchResults"></div>
+                </div>
+                <!-- 主题切换 -->
+                <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+                    <span class="material-icons">dark_mode</span>
+                </button>
+                {% if current_user.is_authenticated %}
+                <div class="user-dropdown" id="userDropdown">
+                    <button class="user-btn" id="userBtn" onclick="var d=document.getElementById('userDropdown');d.classList.toggle('open');event.stopPropagation();">
+                        <span class="avatar-small">{{ current_user.username[0] }}</span>
+                        <span class="username-display">{{ current_user.username }}</span>
+                        <span class="material-icons">expand_more</span>
+                    </button>
+                    <ul class="user-menu" id="userMenu" onclick="event.stopPropagation();">
+                        <li><a href="{{ url_for('profile') }}"><span class="material-icons">person</span> 个人中心</a></li>
+                        {% if current_user.is_admin() %}
+                        <li><a href="{{ url_for('admin_dashboard') }}"><span class="material-icons">admin_panel_settings</span> 管理后台</a></li>
+                        {% elif current_user.is_reviewer() %}
+                        <li><a href="{{ url_for('admin_dashboard') }}"><span class="material-icons">rate_review</span> 审核中心</a></li>
+                        {% endif %}
+                        <li><hr></li>
+                        <li><a href="{{ url_for('logout') }}"><span class="material-icons">logout</span> 退出登录</a></li>
+                    </ul>
+                </div>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">登录</a>
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">注册</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash 消息 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+        <div class="flash-message flash-{{ category }}">
+            <span class="material-icons">
+                {% if category == 'success' %}check_circle
+                {% elif category == 'danger' %}error
+                {% elif category == 'warning' %}warning
+                {% else %}info{% endif %}
+            </span>
+            <span>{{ message }}</span>
+            <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <div class="footer-section">
+                <h4>高中物理好题分享</h4>
+                <p>分享好题，共同进步。让每一道题都成为你通往梦想的阶梯。</p>
+                <div class="footer-quote">
+                    <span class="material-icons">format_quote</span>
+                    <em>物理学的真正精神在于，不满足于表象，追求本质的理解。</em>
+                </div>
+            </div>
+            <div class="footer-section">
+                <h4>快速链接</h4>
+                <ul>
+                    <li><a href="{{ url_for('questions') }}">全部题目</a></li>
+                    <li><a href="{{ url_for('exams') }}">套卷专区</a></li>
+                    <li><a href="{{ url_for('upload') }}">上传题目</a></li>
+                    <li><a href="{{ url_for('mailbox') }}">留言反馈</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>友情提示</h4>
+                <ul>
+                    <li><span class="material-icons">lightbulb</span> 做题不在多，而在精</li>
+                    <li><span class="material-icons">repeat</span> 错题反复看，胜过做新题</li>
+                    <li><span class="material-icons">group</span> 多交流，多讨论</li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>梦想学府</h4>
+                <div class="uni-badges">
+                    <span class="uni-badge" title="清华大学">清华</span>
+                    <span class="uni-badge" title="北京大学">北大</span>
+                    <span class="uni-badge" title="浙江大学">浙大</span>
+                    <span class="uni-badge" title="复旦大学">复旦</span>
+                    <span class="uni-badge" title="上海交通大学">上交</span>
+                    <span class="uni-badge" title="中国科学技术大学">中科大</span>
+                    <span class="uni-badge" title="南京大学">南大</span>
+                    <span class="uni-badge" title="哈尔滨工业大学">哈工大</span>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <p>&copy; 2026 高中物理好题分享 | 以题会友，砥砺前行</p>
+                <p class="footer-motto">星光不问赶路人，时光不负有心人</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 回到顶部 -->
+    <button id="backToTop" class="back-to-top" title="回到顶部">
+        <span class="material-icons">arrow_upward</span>
+    </button>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

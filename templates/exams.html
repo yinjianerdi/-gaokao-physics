@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}套卷专区 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="list-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">school</span> 套卷专区</h1>
+            <p>高考真题 + 名校模拟，实战演练</p>
+        </div>
+
+        <!-- Tab导航 -->
+        <div class="tab-nav">
+            <a href="{{ url_for('exams', exam_type='all') }}"
+               class="tab-item {% if exam_type == 'all' or not exam_type %}active{% endif %}">
+                <span class="material-icons">list</span> 全部
+            </a>
+            <a href="{{ url_for('exams', exam_type='gaokao') }}"
+               class="tab-item {% if exam_type == 'gaokao' %}active{% endif %}">
+                <span class="material-icons">stars</span> 真题卷
+            </a>
+            <a href="{{ url_for('exams', exam_type='mock') }}"
+               class="tab-item {% if exam_type == 'mock' %}active{% endif %}">
+                <span class="material-icons">assessment</span> 模拟卷
+            </a>
+        </div>
+
+        <!-- 套卷列表 -->
+        <div class="exam-grid">
+            {% for exam in exams %}
+            <a href="{{ url_for('exam_detail', id=exam.id) }}" class="exam-card">
+                <span class="exam-type {{ exam.exam_type }}">
+                    {% if exam.exam_type == 'gaokao' %}高考真题
+                    {% elif exam.exam_type == 'mock' %}名校模拟
+                    {% else %}{{ exam.exam_type }}{% endif %}
+                </span>
+                <h3 class="exam-name">{{ exam.name }}</h3>
+                <div class="exam-info">
+                    {% if exam.year %}<span>{{ exam.year }}年</span>{% endif %}
+                    {% if exam.province %}<span> | {{ exam.province }}</span>{% endif %}
+                </div>
+                <div class="exam-footer">
+                    <span><span class="material-icons">quiz</span> {{ exam.question_count }} 题</span>
+                    <span><span class="material-icons">download</span> {{ exam.download_count or 0 }}</span>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon" style="font-size:80px;">school</span>
+                <h2>暂无套卷</h2>
+                <p>套卷专区正在建设中，敬请期待！</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 分页 -->
+        {% if pagination and pagination.pages > 1 %}
+        <div class="pagination">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('exams', page=pagination.prev_num, exam_type=exam_type) }}" class="page-btn">
+                <span class="material-icons">chevron_left</span>
+            </a>
+            {% endif %}
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+            <a href="{{ url_for('exams', page=page_num, exam_type=exam_type) }}"
+               class="page-btn {% if page_num == pagination.page %}active{% endif %}">{{ page_num }}</a>
+            {% else %}
+            <span class="page-ellipsis">...</span>
+            {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('exams', page=pagination.next_num, exam_type=exam_type) }}" class="page-btn">
+                <span class="material-icons">chevron_right</span>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+# Python缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 数据库文件（本地SQLite）
+data/database.db
+data/__pycache__/
+
+# 上传文件（本地）
+static/uploads/*
+!static/uploads/.gitkeep
+
+# 虚拟环境
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 测试文件
+test_export.jpg

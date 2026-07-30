@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+{% block title %}高中物理好题分享 - 首页{% endblock %}
+
+{% block content %}
+<!-- 英雄区 -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="container hero-content">
+        <div class="hero-text">
+            <h1 class="hero-title">高中物理好题分享</h1>
+            <p class="hero-subtitle">分享好题 · 交流方法 · 共同进步</p>
+            <div class="hero-quote">
+                <span class="material-icons">format_quote</span>
+                <blockquote>{{ quote }}</blockquote>
+            </div>
+            <div class="uni-decoration">
+                {% for u in uni_groups['C9'][:9] %}
+                <span class="uni-badge clickable" data-uni='{{ u|tojson|safe }}'
+                      style="cursor:pointer;" title="点击查看 {{ u.full }}">
+                    {% if u.logo_class %}<i class="fc-icon-{{ u.logo_class }}" style="font-size:20px;vertical-align:middle;"></i>{% endif %}
+                    {{ u.name }}
+                </span>
+                {% endfor %}
+                <span class="uni-badge more-badge" onclick="scrollToUniversities()"
+                      style="cursor:pointer;background:rgba(255,255,255,0.15);">
+                    +{{ universities|length - 9 }}
+                </span>
+            </div>
+            <div class="hero-actions">
+                <a href="{{ url_for('questions') }}" class="btn btn-primary btn-lg">
+                    <span class="material-icons">menu_book</span> 开始刷题
+                </a>
+                <a href="{{ url_for('upload') }}" class="btn btn-outline btn-lg">
+                    <span class="material-icons">upload_file</span> 分享好题
+                </a>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <div class="stat-card">
+                <span class="stat-icon material-icons">quiz</span>
+                <div class="stat-number">{{ stats.questions }}</div>
+                <div class="stat-label">好题收录</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon material-icons">people</span>
+                <div class="stat-number">{{ stats.users }}</div>
+                <div class="stat-label">学习伙伴</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon material-icons">chat</span>
+                <div class="stat-number">{{ stats.comments }}</div>
+                <div class="stat-label">解题讨论</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon material-icons">school</span>
+                <div class="stat-number">{{ stats.exams }}</div>
+                <div class="stat-label">套卷收录</div>
+            </div>
+        </div>
+    </div>
+    <div class="hero-wave">
+        <svg viewBox="0 0 1440 100" preserveAspectRatio="none">
+            <path d="M0,50 C360,100 1080,0 1440,50 L1440,100 L0,100 Z" fill="var(--bg-primary)"></path>
+        </svg>
+    </div>
+</section>
+
+<!-- 分类导航 -->
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">题目分类</h2>
+            <p class="section-desc">按知识模块分类整理，针对性训练</p>
+        </div>
+        <div class="categories-grid">
+            {% for cat in categories %}
+            <a href="{{ url_for('questions', category=cat.id) }}" class="category-card">
+                <div class="category-icon">
+                    <span class="material-icons">{{ cat.icon or 'book' }}</span>
+                </div>
+                <h3 class="category-name">{{ cat.name }}</h3>
+                <span class="category-count">{{ cat.question_count }} 题</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 最新题目 -->
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">最新好题</h2>
+            <p class="section-desc">最新收录的优质题目</p>
+            <a href="{{ url_for('questions') }}" class="btn btn-text">
+                查看全部 <span class="material-icons">arrow_forward</span>
+            </a>
+        </div>
+        <div class="questions-grid">
+            {% for q in recent %}
+            <a href="{{ url_for('question_detail', id=q.id) }}" class="question-card">
+                <div class="q-card-header">
+                    {% if q.question_type %}
+                    <span class="q-type-badge {{ q.question_type }}">
+                        {% if q.question_type == 'single_choice' %}单选
+                        {% elif q.question_type == 'multi_choice' %}多选
+                        {% elif q.question_type == 'experiment' %}实验
+                        {% elif q.question_type == 'calculation' %}计算
+                        {% else %}{{ q.question_type }}{% endif %}
+                    </span>
+                    {% endif %}
+                    <span class="q-diff">
+                        {% for i in range(q.difficulty) %}★{% endfor %}{% for i in range(3 - q.difficulty) %}☆{% endfor %}
+                    </span>
+                </div>
+                <h3 class="q-card-title">{{ q.title }}</h3>
+                <p class="q-card-preview">{{ q.content[:100] }}{% if q.content|length > 100 %}...{% endif %}</p>
+                <div class="q-card-footer">
+                    <span class="q-category">{{ q.category.name }}</span>
+                    <div class="q-meta">
+                        <span class="q-meta-item">
+                            <span class="material-icons">visibility</span> {{ q.view_count }}
+                        </span>
+                        <span class="q-meta-item">
+                            <span class="material-icons">download</span> {{ q.download_count }}
+                        </span>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon">library_books</span>
+                <p>题库正在建设中，敬请期待！</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 励志语录 -->
+<section class="section motivation-section">
+    <div class="container">
+        <div class="motivation-cards">
+            <div class="motivation-card">
+                <span class="material-icons">emoji_events</span>
+                <h3>目标清北</h3>
+                <p>每一道题，都是通往梦想的阶梯</p>
+            </div>
+            <div class="motivation-card featured">
+                <span class="material-icons">whatshot</span>
+                <h3>坚持到底</h3>
+                <p>不积跬步，无以至千里；不积小流，无以成江海</p>
+            </div>
+            <div class="motivation-card">
+                <span class="material-icons">groups</span>
+                <h3>共同进步</h3>
+                <p>一个人走得快，一群人走得远</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 高校大全 -->
+<section class="section" id="uniSection">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">梦想学府 · 高校大全</h2>
+            <p class="section-desc">点击校徽查看学校详情，目标是前行的动力！</p>
+        </div>
+        {% for group_name, group_label in [('C9','C9联盟·顶尖'), ('985','985高校'), ('211','211高校')] %}
+        {% if uni_groups[group_name] %}
+        <div class="uni-group">
+            <div class="uni-group-header">
+                <span class="uni-group-badge">{{ group_label }}</span>
+                <span class="uni-group-count">{{ uni_groups[group_name]|length }} 所</span>
+            </div>
+            <div class="uni-wall">
+                {% for u in uni_groups[group_name] %}
+                <span class="uni-tile clickable" data-uni='{{ u|tojson|safe }}'
+                      style="--badge-color:{{ u.color }};" title="点击查看 {{ u.full }}">
+                    <span class="uni-tile-badge">
+                        {% if u.logo_class %}<i class="fc-icon-{{ u.logo_class }}"></i>
+                        {% else %}<span style="background:{{ u.color }};width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:14px;font-weight:700;">{{ u.name }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="uni-tile-name">{{ u.full[:10] }}</span>
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+</section>
+
+<!-- 特色功能 -->
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">平台特色</h2>
+            <p class="section-desc">为物理学习量身打造</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="feature-icon material-icons">category</span>
+                <h3>分类清晰</h3>
+                <p>按知识模块分类，专题专练，精准提升</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon material-icons">forum</span>
+                <h3>交流讨论</h3>
+                <p>每题都有评论区，和同学们一起探讨解法</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon material-icons">download</span>
+                <h3>一键下载</h3>
+                <p>支持下载单题和全部题目，离线学习</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon material-icons">upload</span>
+                <h3>分享好题</h3>
+                <p>上传你的珍藏好题，让更多人受益</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon material-icons">checklist</span>
+                <h3>答案分离</h3>
+                <p>答案单独管理，先思考再看答案</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon material-icons">feedback</span>
+                <h3>反馈改进</h3>
+                <p>留言信箱，你的建议让平台更好</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 底部号召 -->
+<section class="cta-section">
+    <div class="container cta-content">
+        <h2>开始你的物理提分之旅</h2>
+        <p>每一道好题，都是前人智慧的结晶。加入我们，一起学习，一起进步。</p>
+        <div class="cta-actions">
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">立即加入</a>
+            <a href="{{ url_for('questions') }}" class="btn btn-outline btn-lg">浏览题库</a>
+        </div>
+    </div>
+</section>
+
+<!-- 高校弹窗模态框 -->
+<div class="uni-modal-overlay" id="uniModal" onclick="closeUniversity(event)">
+    <div class="uni-modal" id="uniModalContent">
+        <button class="uni-modal-close" onclick="closeUniversity()">&times;</button>
+        <div class="uni-modal-header">
+            <div class="uni-modal-badge" id="uniBadge">清</div>
+            <h2 id="uniModalTitle">清华大学</h2>
+        </div>
+        <div class="uni-modal-body">
+            <div class="uni-section">
+                <span class="uni-section-icon material-icons">format_quote</span>
+                <span class="uni-section-label">校训</span>
+                <p class="uni-motto" id="uniMotto">自强不息，厚德载物</p>
+            </div>
+            <div class="uni-section">
+                <span class="uni-section-icon material-icons">account_balance</span>
+                <span class="uni-section-label">简介</span>
+                <p id="uniIntro"></p>
+            </div>
+            <div class="uni-section">
+                <span class="uni-section-icon material-icons">star</span>
+                <span class="uni-section-label">优势学科</span>
+                <p id="uniStrengths"></p>
+            </div>
+            <div class="uni-section">
+                <span class="uni-section-icon material-icons">landscape</span>
+                <span class="uni-section-label">校园风景</span>
+                <p id="uniScenery"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.uni-modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 3000;
+    justify-content: center; align-items: center;
+    animation: fadeIn 0.2s ease;
+}
+.uni-modal-overlay.show { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.uni-modal {
+    background: var(--bg-card); border-radius: 16px;
+    max-width: 520px; width: 90%; max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: slideUp 0.3s ease; position: relative;
+}
+.uni-modal-close {
+    position: absolute; top: 12px; right: 16px;
+    background: none; border: none;
+    font-size: 28px; cursor: pointer;
+    color: var(--text-muted); line-height: 1; padding: 4px;
+}
+.uni-modal-close:hover { color: var(--text-primary); }
+.uni-modal-header {
+    padding: 32px 28px 20px;
+    display: flex; align-items: center; gap: 16px;
+}
+.uni-modal-badge {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: white;
+    flex-shrink: 0;
+}
+.uni-modal-header h2 { font-size: 22px; font-weight: 700; }
+.uni-modal-body { padding: 0 28px 28px; }
+.uni-section {
+    margin-bottom: 16px; padding: 14px 16px;
+    background: var(--bg-secondary); border-radius: 10px;
+}
+.uni-section-icon { font-size: 18px !important; vertical-align: middle; color: var(--primary); }
+.uni-section-label { font-weight: 600; font-size: 13px; color: var(--text-muted); margin-left: 4px; vertical-align: middle; }
+.uni-section p { margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--text-primary); }
+.uni-motto { font-style: italic; font-size: 16px !important; text-align: center; color: var(--primary) !important; font-weight: 500; letter-spacing: 1px; }
+.uni-badge.clickable:hover { background: var(--badge-color, var(--primary)) !important; color: white !important; transform: scale(1.05); }
+
+/* 高校大全 */
+.uni-group { margin-bottom: 28px; }
+.uni-group-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 14px;
+}
+.uni-group-badge {
+    font-size: 14px; font-weight: 700; padding: 4px 16px;
+    border-radius: 14px;
+    background: var(--gradient-primary); color: white;
+    letter-spacing: 1px;
+}
+.uni-group-count { font-size: 13px; color: var(--text-muted); }
+.uni-wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 10px;
+}
+.uni-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 12px 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+}
+.uni-tile:hover {
+    border-color: var(--badge-color, var(--primary));
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    transform: translateY(-3px);
+}
+.uni-tile-badge {
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; overflow: hidden;
+}
+.uni-tile-badge i { font-size: 44px; line-height: 1; }
+.uni-tile-badge .fallback {
+    width:40px;height:40px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    color:white;font-size:14px;font-weight:700;
+}
+.uni-tile-name {
+    font-size: 11px; color: var(--text-secondary);
+    line-height: 1.3; max-width: 80px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+</style>
+
+<script>
+function showUniversity(data) {
+    document.getElementById('uniModalTitle').textContent = data.full;
+    document.getElementById('uniMotto').textContent = '「' + data.motto + '」';
+    document.getElementById('uniIntro').textContent = data.intro;
+    document.getElementById('uniStrengths').textContent = data.strengths;
+    document.getElementById('uniScenery').textContent = data.scenery;
+    var badge = document.getElementById('uniBadge');
+    badge.textContent = data.name;
+    badge.style.background = data.color;
+    document.getElementById('uniModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+function closeUniversity(e) {
+    if (e && e.target !== document.getElementById('uniModal') && !e.target.closest('.uni-modal')) return;
+    document.getElementById('uniModal').classList.remove('show');
+    document.body.style.overflow = '';
+}
+document.addEventListener('click', function(e) {
+    var el = e.target.closest('.uni-badge.clickable, .uni-tile.clickable');
+    if (el) {
+        showUniversity(JSON.parse(el.getAttribute('data-uni')));
+        e.preventDefault();
+    }
+});
+function scrollToUniversities() {
+    var el = document.getElementById('uniSection');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+{% endblock %}

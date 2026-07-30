@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}留言信箱 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="mailbox-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">mail</span> 留言信箱</h1>
+            <p>欢迎留下你的建议、反馈或任何想说的话</p>
+        </div>
+
+        <div class="mailbox-layout">
+            <!-- 留言表单 -->
+            <div class="mailbox-form-section">
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <span class="material-icons">edit</span>
+                        <span>给我们留言</span>
+                    </div>
+                    <form method="POST" class="mailbox-form">
+                        <div class="form-group">
+                            <label for="subject">主题 <span class="required">*</span></label>
+                            <input type="text" id="subject" name="subject" class="form-control"
+                                   placeholder="一句话概括你的建议/问题" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="content">内容 <span class="required">*</span></label>
+                            <textarea id="content" name="content" class="form-control textarea-lg"
+                                      placeholder="详细描述你的想法..." required></textarea>
+                        </div>
+                        <div class="form-group form-checkbox">
+                            <label>
+                                <input type="checkbox" name="is_public">
+                                <span>公开此留言（其他用户可以看到）</span>
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <span class="material-icons">send</span> 提交留言
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 公开留言 -->
+            <div class="mailbox-messages">
+                <h2 class="section-title-sm">
+                    <span class="material-icons">public</span> 公开留言
+                </h2>
+                {% if feedbacks %}
+                <div class="feedback-list">
+                    {% for fb in feedbacks %}
+                    <div class="feedback-card">
+                        <div class="feedback-header">
+                            <span class="feedback-avatar">{{ fb.author.username[0] if fb.author else '匿' }}</span>
+                            <div>
+                                <span class="feedback-author">{{ fb.author.username if fb.author else '匿名用户' }}</span>
+                                <span class="feedback-time">{{ fb.created_at.strftime('%Y-%m-%d') if fb.created_at else '' }}</span>
+                            </div>
+                        </div>
+                        <h3 class="feedback-subject">{{ fb.subject }}</h3>
+                        <p class="feedback-content">{{ fb.content }}</p>
+                        {% if fb.reply %}
+                        <div class="feedback-reply">
+                            <span class="material-icons">reply</span>
+                            <div>
+                                <strong>管理员回复：</strong>
+                                <p>{{ fb.reply }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <span class="material-icons empty-icon">mail_outline</span>
+                    <p>还没有公开留言，来写下第一条吧！</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

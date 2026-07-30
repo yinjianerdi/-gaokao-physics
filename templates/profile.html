@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}个人中心 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">person</span> 个人中心</h1>
+            <p>管理你的个人信息、收藏和评论</p>
+        </div>
+
+        <!-- 个人信息卡片 -->
+        <div class="profile-card" style="max-width:700px;margin:0 auto 28px;">
+            <div class="profile-header">
+                <div class="profile-avatar-lg">{{ current_user.username[0] }}</div>
+                <div class="profile-info">
+                    <h2>{{ current_user.username }}</h2>
+                    <p>
+                        <span class="role-badge role-{{ current_user.role }}">{{ current_user.role }}</span>
+                        {% if current_user.school %} | {{ current_user.school }}{% endif %}
+                    </p>
+                </div>
+            </div>
+            <form method="POST">
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" name="email" class="form-control" value="{{ current_user.email or '' }}" placeholder="your@email.com">
+                </div>
+                <div class="form-group">
+                    <label>学校</label>
+                    <input type="text" name="school" class="form-control" value="{{ current_user.school or '' }}" placeholder="你的高中">
+                </div>
+                <div class="form-group">
+                    <label>个人简介</label>
+                    <textarea name="bio" class="form-control" placeholder="介绍一下自己..." rows="3">{{ current_user.bio or '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <span class="material-icons">save</span> 保存修改
+                </button>
+            </form>
+        </div>
+
+        <!-- 收藏的题目 -->
+        <div class="detail-card" style="max-width:700px;margin:0 auto 28px;">
+            <h2 style="display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;margin-bottom:16px;">
+                <span class="material-icons">favorite</span> 我的收藏 ({{ favorites|length }})
+            </h2>
+            {% if favorites %}
+            <div class="question-list">
+                {% for q in favorites %}
+                <a href="{{ url_for('question_detail', id=q.id) }}" class="qli">
+                    <div class="qli-top">
+                        <h3 class="qli-title">
+                            {% if q.question_type %}
+                            <span class="q-type-badge {{ q.question_type }}">
+                                {% if q.question_type == 'single_choice' %}单选
+                                {% elif q.question_type == 'multi_choice' %}多选
+                                {% elif q.question_type == 'experiment' %}实验
+                                {% elif q.question_type == 'calculation' %}计算
+                                {% else %}{{ q.question_type }}{% endif %}
+                            </span>
+                            {% endif %}
+                            {{ q.title }}
+                        </h3>
+                        <div class="qli-stars">
+                            {% for i in range(q.difficulty) %}
+                            <span>★</span>
+                            {% endfor %}
+                            {% for i in range(3 - q.difficulty) %}
+                            <span class="dim">★</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p class="qli-preview">{{ q.content[:100] }}{% if q.content|length > 100 %}...{% endif %}</p>
+                    <div class="qli-footer">
+                        <div class="qli-tags">
+                            <span class="qli-tag">{{ q.category.name }}</span>
+                        </div>
+                        <div class="qli-meta">
+                            <span><span class="material-icons">visibility</span> {{ q.view_count }}</span>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon" style="font-size:48px;">favorite_border</span>
+                <p>还没有收藏题目，去题库看看吧！</p>
+                <a href="{{ url_for('questions') }}" class="btn btn-primary btn-sm">浏览题库</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 我的评论 -->
+        <div class="detail-card" style="max-width:700px;margin:0 auto;">
+            <h2 style="display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;margin-bottom:16px;">
+                <span class="material-icons">forum</span> 我的评论 ({{ my_comments|length }})
+            </h2>
+            {% if my_comments %}
+            <div class="comments-list">
+                {% for comment in my_comments %}
+                <div class="comment-item">
+                    <div class="comment-avatar">{{ current_user.username[0] }}</div>
+                    <div class="comment-body">
+                        <div class="comment-header">
+                            <span class="comment-author">{{ comment.question.title[:40] }}{% if comment.question.title|length > 40 %}...{% endif %}</span>
+                            <span class="comment-time">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') if comment.created_at else '' }}</span>
+                            <span class="comment-pending">{% if comment.status == 'pending' %}(待审核){% endif %}</span>
+                        </div>
+                        <div class="comment-content">{{ comment.content[:150] }}{% if comment.content|length > 150 %}...{% endif %}</div>
+                        <div class="comment-actions">
+                            <a href="{{ url_for('question_detail', id=comment.question_id) }}#comment-{{ comment.id }}" class="btn btn-text btn-sm">
+                                <span class="material-icons">open_in_new</span> 查看上下文
+                            </a>
+                            {% if current_user.is_authenticated and current_user.id == comment.user_id %}
+                            <form method="POST" action="{{ url_for('delete_comment', id=comment.id) }}"
+                                  style="display:inline" onsubmit="return confirm('确定删除该评论？')">
+                                <button type="submit" class="btn btn-text btn-sm" style="color:var(--accent);">
+                                    <span class="material-icons">delete</span> 删除
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon" style="font-size:48px;">forum</span>
+                <p>还没有发表过评论</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

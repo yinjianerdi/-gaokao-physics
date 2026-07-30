@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% block title %}{{ question.title }} - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+    <div class="container">
+        <!-- 面包屑 -->
+        <nav class="breadcrumb">
+            <a href="{{ url_for('index') }}">首页</a>
+            <span class="material-icons">chevron_right</span>
+            <a href="{{ url_for('questions') }}">题库</a>
+            <span class="material-icons">chevron_right</span>
+            <span>{{ question.title[:30] }}{% if question.title|length > 30 %}...{% endif %}</span>
+        </nav>
+
+        <div class="detail-layout">
+            <!-- 主体 -->
+            <div class="detail-main">
+                <!-- 题目卡片 -->
+                <div class="detail-card question-content-card">
+                    <div class="detail-header">
+                        <h1 class="detail-title">{{ question.title }}</h1>
+                        <div class="detail-meta">
+                            <span class="meta-tag category-tag">
+                                <span class="material-icons">folder</span> {{ question.category.name }}
+                            </span>
+                            {% if question.question_type %}
+                            <span class="meta-tag type-label {{ question.question_type }}">
+                                <span class="material-icons">
+                                    {% if question.question_type == 'single_choice' %}check_circle
+                                    {% elif question.question_type == 'multi_choice' %}check_box
+                                    {% elif question.question_type == 'experiment' %}science
+                                    {% elif question.question_type == 'calculation' %}calculate
+                                    {% else %}help_outline{% endif %}
+                                </span>
+                                {% if question.question_type == 'single_choice' %}单选
+                                {% elif question.question_type == 'multi_choice' %}多选
+                                {% elif question.question_type == 'experiment' %}实验
+                                {% elif question.question_type == 'calculation' %}计算
+                                {% else %}{{ question.question_type }}{% endif %}
+                            </span>
+                            {% endif %}
+                            <span class="meta-tag">
+                                <span class="material-icons">star</span>
+                                {% for i in range(question.difficulty) %}★{% endfor %}{% for i in range(3 - question.difficulty) %}☆{% endfor %}
+                            </span>
+                            {% if question.source %}
+                            <span class="meta-tag">
+                                <span class="material-icons">source</span> {{ question.source }}
+                            </span>
+                            {% endif %}
+                            {% if question.source_type %}
+                            <span class="meta-tag">
+                                <span class="material-icons">school</span> {{ question.source_type }}
+                            </span>
+                            {% endif %}
+                            <span class="meta-tag">
+                                <span class="material-icons">person</span> {{ question.author.username if question.author else '匿名' }}
+                            </span>
+                            <span class="meta-tag">
+                                <span class="material-icons">calendar_today</span> {{ question.created_at.strftime('%Y-%m-%d') if question.created_at else '' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 题目内容 -->
+                    <div class="question-body">
+                        <div class="content-label">
+                            <span class="material-icons">description</span> 题目
+                        </div>
+                        <div class="content-text">{{ question.content|replace('\n', '<br>')|safe }}</div>
+                    </div>
+
+                    <!-- 选项 -->
+                    {% if question.option_a or question.option_b or question.option_c or question.option_d %}
+                    <div class="options-list">
+                        {% if question.option_a %}
+                        <div class="option-item">
+                            <span class="option-label">A.</span>
+                            <span>{{ question.option_a|replace('\n', '<br>')|safe }}</span>
+                        </div>
+                        {% endif %}
+                        {% if question.option_b %}
+                        <div class="option-item">
+                            <span class="option-label">B.</span>
+                            <span>{{ question.option_b|replace('\n', '<br>')|safe }}</span>
+                        </div>
+                        {% endif %}
+                        {% if question.option_c %}
+                        <div class="option-item">
+                            <span class="option-label">C.</span>
+                            <span>{{ question.option_c|replace('\n', '<br>')|safe }}</span>
+                        </div>
+                        {% endif %}
+                        {% if question.option_d %}
+                        <div class="option-item">
+                            <span class="option-label">D.</span>
+                            <span>{{ question.option_d|replace('\n', '<br>')|safe }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- 图片 -->
+                    {% if question.images_rel.count() > 0 %}
+                    <div class="question-images">
+                        {% for img in question.display_images() %}
+                        <figure class="question-figure">
+                            <img src="{{ img.url }}" alt="{{ img.caption or '题目图片' }}">
+                            {% if img.caption %}
+                            <figcaption>{{ img.caption }}</figcaption>
+                            {% endif %}
+                        </figure>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- 答案折叠区 -->
+                    <div class="answer-box">
+                        <div class="answer-toggle">
+                            <span class="material-icons">check_circle</span>
+                            <span>参考答案</span>
+                            <span class="material-icons arrow">expand_more</span>
+                        </div>
+                        <div class="answer-body">
+                            {% if question.answer_visible and question.answer %}
+                            <div class="answer-text">{{ question.answer|replace('\n', '<br>')|safe }}</div>
+                            {% if question.solution %}
+                            <div class="solution-text">
+                                <span class="solution-label"><span class="material-icons">lightbulb</span> 解析</span>
+                                {{ question.solution|replace('\n', '<br>')|safe }}
+                            </div>
+                            {% endif %}
+                            {% else %}
+                            <div class="answer-placeholder">
+                                <span class="material-icons">lock</span>
+                                <p>答案尚未发布，请耐心等待或参与讨论</p>
+                                {% if current_user.is_authenticated and current_user.is_reviewer() %}
+                                <a href="{{ url_for('edit_question', id=question.id) }}" class="btn btn-sm btn-outline" style="margin-top:10px;">添加答案</a>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="detail-actions">
+                        <button class="btn btn-outline btn-sm copy-btn" onclick="copyQuestionText()">
+                            <span class="material-icons">content_copy</span> 复制题干
+                        </button>
+                        {% if current_user.is_authenticated %}
+                        <button class="btn btn-outline btn-sm {% if is_favorited %}favorited{% endif %}"
+                                onclick="toggleFavorite({{ question.id }}, this)">
+                            <span class="material-icons">{{ 'favorite' if is_favorited else 'favorite_border' }}</span>
+                            {{ '已收藏' if is_favorited else '收藏' }}
+                        </button>
+                        {% endif %}
+                        <a href="{{ url_for('download_question', id=question.id) }}" class="btn btn-outline btn-sm">
+                            <span class="material-icons">download</span> 下载本题
+                        </a>
+                        {% if current_user.is_authenticated and (current_user.is_reviewer() or current_user.id == question.uploader_id) %}
+                        <a href="{{ url_for('edit_question', id=question.id) }}" class="btn btn-outline btn-sm">
+                            <span class="material-icons">edit</span> 编辑
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- 统计数据 -->
+                    <div class="detail-stats">
+                        <div class="stat-item">
+                            <span class="material-icons">visibility</span>
+                            <span>{{ question.view_count }} 次浏览</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="material-icons">download</span>
+                            <span>{{ question.download_count }} 次下载</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="material-icons">chat_bubble_outline</span>
+                            <span>{{ approved_comments_count }} 条评论</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 评论区 -->
+                <div class="detail-card comment-section">
+                    <h2 class="comment-section-title">
+                        <span class="material-icons">forum</span>
+                        讨论区 ({{ approved_comments_count }})
+                    </h2>
+
+                    <!-- 评论表单 -->
+                    {% if current_user.is_authenticated %}
+                    <form method="POST" action="{{ url_for('add_comment', id=question.id) }}" class="comment-form">
+                        <div class="comment-form-header">
+                            <span class="avatar-small">{{ current_user.username[0] }}</span>
+                            <span>{{ current_user.username }}</span>
+                        </div>
+                        <textarea name="content" class="form-control comment-textarea"
+                                  placeholder="写下你的解题思路或问题..." required></textarea>
+                        <div class="comment-form-footer">
+                            <p class="form-tip">友善交流，共同进步</p>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <span class="material-icons">send</span> 发表评论
+                            </button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="comment-login-tip">
+                        <span class="material-icons">login</span>
+                        <a href="{{ url_for('login') }}">登录</a> 后参与讨论，或作为访客评论：
+                        <form method="POST" action="{{ url_for('add_comment', id=question.id) }}" class="comment-form" style="margin-top:10px;">
+                            <div class="form-group">
+                                <input type="text" name="nickname" class="form-control" placeholder="你的昵称（选填）">
+                            </div>
+                            <div class="form-group">
+                                <textarea name="content" class="form-control" placeholder="写下你的想法..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <span class="material-icons">send</span> 发表评论
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- 评论列表 -->
+                    <div class="comments-list">
+                        {% for comment in comments %}
+                        <div class="comment-item" id="comment-{{ comment.id }}">
+                            <div class="comment-avatar">{{ comment.author.username[0] if comment.author else '?' }}</div>
+                            <div class="comment-body">
+                                <div class="comment-header">
+                                    <span class="comment-author">{{ comment.author.username if comment.author else (comment.nickname or '匿名') }}</span>
+                                    <span class="comment-time">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') if comment.created_at else '' }}</span>
+                                </div>
+                                <div class="comment-content">{{ comment.content|replace('\n', '<br>')|safe }}</div>
+                                <div class="comment-actions">
+                                    <button class="comment-reply-btn" onclick="showReplyForm({{ comment.id }})">
+                                        <span class="material-icons">reply</span> 回复
+                                    </button>
+                                    {% if current_user.is_authenticated and (current_user.id == comment.user_id or current_user.is_admin()) %}
+                                    <form method="POST" action="{{ url_for('delete_comment', id=comment.id) }}"
+                                          style="display:inline" onsubmit="return confirm('确定删除？')">
+                                        <button type="submit" class="comment-delete-btn">
+                                            <span class="material-icons">delete</span> 删除
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+
+                                <!-- 回复表单 -->
+                                <div class="reply-form-container" id="replyForm-{{ comment.id }}" style="display:none;">
+                                    <form method="POST" action="{{ url_for('add_comment', id=question.id) }}">
+                                        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                        <textarea name="content" class="form-control" placeholder="回复 {{ comment.author.username if comment.author else '匿名' }}..." required></textarea>
+                                        <div class="reply-form-actions">
+                                            <button type="button" class="btn btn-text btn-sm" onclick="hideReplyForm({{ comment.id }})">取消</button>
+                                            <button type="submit" class="btn btn-primary btn-sm">回复</button>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <!-- 回复列表 -->
+                                {% if comment.replies.count() > 0 %}
+                                <div class="replies-list">
+                                    {% for reply in comment.replies %}
+                                    <div class="reply-item">
+                                        <div class="reply-avatar">{{ reply.author.username[0] if reply.author else '?' }}</div>
+                                        <div class="reply-body">
+                                            <div class="reply-header">
+                                                <span class="comment-author">{{ reply.author.username if reply.author else (reply.nickname or '匿名') }}</span>
+                                                <span class="comment-time">{{ reply.created_at.strftime('%Y-%m-%d %H:%M') if reply.created_at else '' }}</span>
+                                            </div>
+                                            <div class="reply-content">{{ reply.content|replace('\n', '<br>')|safe }}</div>
+                                            {% if current_user.is_authenticated and (current_user.id == reply.user_id or current_user.is_admin()) %}
+                                            <form method="POST" action="{{ url_for('delete_comment', id=reply.id) }}"
+                                                  style="display:inline" onsubmit="return confirm('确定删除？')">
+                                                <button type="submit" class="comment-delete-btn">
+                                                    <span class="material-icons">delete</span>
+                                                </button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="no-comments">
+                            <span class="material-icons">forum</span>
+                            <p>暂无评论，来写下第一条解题思路吧！</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 侧边栏 -->
+            <aside class="detail-sidebar">
+                <!-- 推荐题目 -->
+                <div class="sidebar-card">
+                    <h3><span class="material-icons">recommend</span> 同类推荐</h3>
+                    {% if related %}
+                    <ul class="related-list">
+                        {% for r in related %}
+                        <li>
+                            <a href="{{ url_for('question_detail', id=r.id) }}" class="related-item">
+                                <span class="related-title">{{ r.title[:40] }}{% if r.title|length > 40 %}...{% endif %}</span>
+                                <span class="related-meta">{{ r.view_count }} 浏览</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted">暂无同类题目</p>
+                    {% endif %}
+                </div>
+
+                <!-- 学习提示 -->
+                <div class="sidebar-card tip-card">
+                    <h3><span class="material-icons">lightbulb</span> 学习提示</h3>
+                    <ul class="tip-list">
+                        <li>先独立思考，再看答案</li>
+                        <li>尝试用多种方法解题</li>
+                        <li>记录错题，定期回顾</li>
+                        <li>和同学讨论不同的思路</li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<script>
+function showReplyForm(commentId) {
+    document.getElementById('replyForm-' + commentId).style.display = 'block';
+}
+function hideReplyForm(commentId) {
+    document.getElementById('replyForm-' + commentId).style.display = 'none';
+}
+</script>
+{% endblock %}

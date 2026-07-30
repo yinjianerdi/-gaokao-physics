@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}参考答案 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="list-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">check_circle</span> 参考答案</h1>
+            <p>所有已公开答案的题目，按分类浏览</p>
+        </div>
+
+        <div class="list-layout">
+            <!-- 侧边栏 -->
+            <aside class="list-sidebar">
+                <div class="sidebar-section">
+                    <h3>分类筛选</h3>
+                    <ul class="category-filter">
+                        <li>
+                            <a href="{{ url_for('answers') }}"
+                               class="filter-link {% if not current_category %}active{% endif %}">
+                                全部
+                            </a>
+                        </li>
+                        {% for cat in categories %}
+                        <li>
+                            <a href="{{ url_for('answers', category=cat.id) }}"
+                               class="filter-link {% if current_category == cat.id %}active{% endif %}">
+                                <span class="material-icons filter-icon">{{ cat.icon or 'book' }}</span>
+                                {{ cat.name }}
+                                <span class="filter-count">{{ cat.answer_count }}</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- 题目列表 -->
+            <div class="list-main">
+                {% if questions %}
+                <div class="list-info">
+                    <span>共 {{ questions|length }} 道题目（已公开答案）</span>
+                </div>
+                <div class="question-list">
+                    {% for q in questions %}
+                    <a href="{{ url_for('question_detail', id=q.id) }}" class="qli">
+                        <div class="qli-top">
+                            <h3 class="qli-title">
+                                {% if q.question_type %}
+                                <span class="q-type-badge {{ q.question_type }}">
+                                    {% if q.question_type == 'single_choice' %}单选
+                                    {% elif q.question_type == 'multi_choice' %}多选
+                                    {% elif q.question_type == 'experiment' %}实验
+                                    {% elif q.question_type == 'calculation' %}计算
+                                    {% else %}{{ q.question_type }}{% endif %}
+                                </span>
+                                {% endif %}
+                                {{ q.title }}
+                            </h3>
+                            <div class="qli-stars">
+                                {% for i in range(q.difficulty) %}
+                                <span>★</span>
+                                {% endfor %}
+                                {% for i in range(3 - q.difficulty) %}
+                                <span class="dim">★</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="qli-preview">{{ q.content[:150] }}{% if q.content|length > 150 %}...{% endif %}</p>
+                        <div class="qli-footer">
+                            <div class="qli-tags">
+                                <span class="qli-tag">{{ q.category.name }}</span>
+                                <span class="qli-tag" style="background:var(--accent-green);color:white;">答案已公开</span>
+                            </div>
+                            <div class="qli-meta">
+                                <span><span class="material-icons">visibility</span> {{ q.view_count }}</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <!-- 分页 -->
+                {% if pagination and pagination.pages > 1 %}
+                <div class="pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('answers', page=pagination.prev_num, category=current_category) }}" class="page-btn">
+                        <span class="material-icons">chevron_left</span>
+                    </a>
+                    {% endif %}
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                    <a href="{{ url_for('answers', page=page_num, category=current_category) }}"
+                       class="page-btn {% if page_num == pagination.page %}active{% endif %}">{{ page_num }}</a>
+                    {% else %}
+                    <span class="page-ellipsis">...</span>
+                    {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('answers', page=pagination.next_num, category=current_category) }}" class="page-btn">
+                        <span class="material-icons">chevron_right</span>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% else %}
+                <div class="empty-state">
+                    <span class="material-icons empty-icon" style="font-size:80px;">check_circle</span>
+                    <h2>暂无公开答案</h2>
+                    <p>审核员正在努力添加答案，请耐心等待。</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,517 @@
+{% extends "base.html" %}
+{% block title %}管理后台 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">admin_panel_settings</span> 管理后台</h1>
+            <p>题目审核、用户管理、留言回复、评论管理</p>
+        </div>
+
+        <!-- 统计概览 -->
+        <div class="admin-stats">
+            <div class="admin-stat-card">
+                <span class="material-icons">quiz</span>
+                <div class="admin-stat-num">{{ stats.questions or total_questions }}</div>
+                <div class="admin-stat-label">总题目</div>
+            </div>
+            <div class="admin-stat-card warning">
+                <span class="material-icons">pending_actions</span>
+                <div class="admin-stat-num">{{ stats.pending or pending_uploads }}</div>
+                <div class="admin-stat-label">待审核</div>
+            </div>
+            <div class="admin-stat-card">
+                <span class="material-icons">people</span>
+                <div class="admin-stat-num">{{ stats.users or total_users }}</div>
+                <div class="admin-stat-label">用户数</div>
+            </div>
+            <div class="admin-stat-card">
+                <span class="material-icons">forum</span>
+                <div class="admin-stat-num">{{ stats.comments or total_comments }}</div>
+                <div class="admin-stat-label">评论数</div>
+            </div>
+            <div class="admin-stat-card">
+                <span class="material-icons">email</span>
+                <div class="admin-stat-num">{{ stats.feedbacks or total_feedbacks }}</div>
+                <div class="admin-stat-label">留言数</div>
+            </div>
+        </div>
+
+        <!-- Tab导航 -->
+        <div class="tab-nav admin-tabs">
+            <a href="{{ url_for('admin_dashboard', tab='dashboard') }}"
+               class="tab-item {% if tab == 'dashboard' or tab == 'uploads' or tab == 'pending' %}active{% endif %}">
+                <span class="material-icons">dashboard</span> 概览
+            </a>
+            <a href="{{ url_for('admin_dashboard', tab='pending') }}"
+               class="tab-item {% if tab == 'pending' %}active{% endif %}">
+                <span class="material-icons">rate_review</span> 待审核
+                {% if stats.pending or pending_uploads %}<span class="badge">{{ stats.pending or pending_uploads }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('admin_dashboard', tab='comments') }}"
+               class="tab-item {% if tab == 'comments' %}active{% endif %}">
+                <span class="material-icons">forum</span> 评论管理
+            </a>
+            <a href="{{ url_for('admin_dashboard', tab='questions') }}"
+               class="tab-item {% if tab == 'questions' %}active{% endif %}">
+                <span class="material-icons">list_alt</span> 题目管理
+            </a>
+            {% if current_user.is_admin() %}
+            <a href="{{ url_for('admin_dashboard', tab='users') }}"
+               class="tab-item {% if tab == 'users' %}active{% endif %}">
+                <span class="material-icons">people</span> 用户管理
+            </a>
+            {% endif %}
+            <a href="{{ url_for('admin_dashboard', tab='feedbacks') }}"
+               class="tab-item {% if tab == 'feedbacks' %}active{% endif %}">
+                <span class="material-icons">feedback</span> 留言管理
+            </a>
+            <a href="{{ url_for('admin_dashboard', tab='uploads') }}"
+               class="tab-item {% if tab == 'uploads' %}active{% endif %}">
+                <span class="material-icons">upload_file</span> 上传管理
+            </a>
+            <a href="{{ url_for('admin_dashboard', tab='exams') }}"
+               class="tab-item {% if tab == 'exams' %}active{% endif %}">
+                <span class="material-icons">school</span> 套卷管理
+            </a>
+        </div>
+
+        <!-- 概览 Dashboard -->
+        {% if tab == 'dashboard' %}
+        <div class="admin-section">
+            <h2>欢迎回来</h2>
+            <p style="color:var(--text-secondary);margin-bottom:16px;">以下是平台概览数据</p>
+            <div class="admin-stats" style="margin-bottom:24px;">
+                <div class="admin-stat-card">
+                    <span class="material-icons">check_circle</span>
+                    <div class="admin-stat-num">{{ stats.approved or 0 }}</div>
+                    <div class="admin-stat-label">已通过</div>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="material-icons">visibility</span>
+                    <div class="admin-stat-num">{{ stats.total_views or 0 }}</div>
+                    <div class="admin-stat-label">总浏览量</div>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="material-icons">download</span>
+                    <div class="admin-stat-num">{{ stats.total_downloads or 0 }}</div>
+                    <div class="admin-stat-label">总下载量</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 待审核 Pending -->
+        {% if tab == 'pending' %}
+        <div class="admin-section">
+            <h2>待审核题目 <span class="badge">{{ pending_uploads }}</span></h2>
+            {% if pending_requests %}
+            <div class="review-list">
+                {% for req in pending_requests %}
+                <div class="review-card">
+                    <div class="review-header">
+                        <h3>{{ req.title }}</h3>
+                        <span class="difficulty-badge">
+                            {% for i in range(req.difficulty) %}★{% endfor %}
+                        </span>
+                    </div>
+                    <div class="review-meta">
+                        <span><span class="material-icons">person</span> {{ req.uploader.username if req.uploader else '匿名' }}</span>
+                        <span><span class="material-icons">folder</span> {{ req.category_rel.name if req.category_rel else '' }}</span>
+                        <span><span class="material-icons">calendar_today</span> {{ req.created_at.strftime('%Y-%m-%d %H:%M') if req.created_at else '' }}</span>
+                        {% if req.question_type %}
+                        <span><span class="material-icons">check_circle</span>
+                            {% if req.question_type == 'single_choice' %}单选
+                            {% elif req.question_type == 'multi_choice' %}多选
+                            {% elif req.question_type == 'experiment' %}实验
+                            {% elif req.question_type == 'calculation' %}计算
+                            {% else %}{{ req.question_type }}{% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="review-content">
+                        <strong>题目内容：</strong>
+                        <p>{{ req.content[:300] }}{% if req.content|length > 300 %}...{% endif %}</p>
+                        {% if req.answer %}
+                        <div class="review-answer">
+                            <strong>参考答案：</strong>
+                            <p>{{ req.answer[:200] }}{% if req.answer|length > 200 %}...{% endif %}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="review-actions">
+                        <form method="POST" action="{{ url_for('review_upload', id=req.id) }}" class="review-form">
+                            <input type="text" name="review_comment" class="form-control form-control-sm"
+                                   placeholder="审核意见（可选）">
+                            <div class="review-buttons">
+                                <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">
+                                    <span class="material-icons">check</span> 通过
+                                </button>
+                                <button type="submit" name="action" value="approve_with_answer" class="btn btn-primary btn-sm">
+                                    <span class="material-icons">check_circle</span> 通过并添加答案
+                                </button>
+                                <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm"
+                                        onclick="return confirm('确定拒绝该题目？')">
+                                    <span class="material-icons">close</span> 拒绝
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon">check_circle</span>
+                <p>暂无待审核题目，所有题目已处理完毕！</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- 评论管理 -->
+        {% if tab == 'comments' %}
+        <div class="admin-section">
+            <h2>评论管理 ({{ pending_comments|length }} 条待审核)</h2>
+            {% if pending_comments %}
+            <div class="review-list">
+                {% for comment in pending_comments %}
+                <div class="review-card">
+                    <div class="review-meta">
+                        <span><span class="material-icons">person</span> {{ comment.author.username if comment.author else (comment.nickname or '匿名') }}</span>
+                        <span><span class="material-icons">forum</span> 在题目：<a href="{{ url_for('question_detail', id=comment.question_id) }}">{{ comment.question.title[:40] }}</a></span>
+                        <span><span class="material-icons">calendar_today</span> {{ comment.created_at.strftime('%Y-%m-%d %H:%M') if comment.created_at else '' }}</span>
+                    </div>
+                    <div class="review-content">
+                        <p>{{ comment.content[:300] }}{% if comment.content|length > 300 %}...{% endif %}</p>
+                    </div>
+                    <div class="review-actions">
+                        <form method="POST" action="{{ url_for('approve_comment', id=comment.id) }}" style="display:inline;">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <span class="material-icons">check</span> 通过
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('delete_comment', id=comment.id) }}" style="display:inline;"
+                              onsubmit="return confirm('确定删除该评论？')">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <span class="material-icons">delete</span> 删除
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="material-icons empty-icon">forum</span>
+                <p>暂无待审核评论</p>
+            </div>
+            {% endif %}
+
+            <h2 style="margin-top:32px;">全部评论 ({{ all_comments|length }})</h2>
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户</th>
+                            <th>内容</th>
+                            <th>题目</th>
+                            <th>状态</th>
+                            <th>时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for comment in all_comments %}
+                        <tr>
+                            <td>{{ comment.id }}</td>
+                            <td>{{ comment.author.username if comment.author else (comment.nickname or '匿名') }}</td>
+                            <td>{{ comment.content[:50] }}{% if comment.content|length > 50 %}...{% endif %}</td>
+                            <td><a href="{{ url_for('question_detail', id=comment.question_id) }}" target="_blank">{{ comment.question.title[:20] }}</a></td>
+                            <td><span class="status-badge status-{{ comment.status }}">{{ comment.status }}</span></td>
+                            <td>{{ comment.created_at.strftime('%Y-%m-%d') if comment.created_at else '' }}</td>
+                            <td class="action-cell">
+                                {% if comment.status == 'pending' %}
+                                <form method="POST" action="{{ url_for('approve_comment', id=comment.id) }}" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-success" title="通过">
+                                        <span class="material-icons">check</span>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('delete_comment', id=comment.id) }}"
+                                      style="display:inline" onsubmit="return confirm('确定删除？')">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="删除">
+                                        <span class="material-icons">delete</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 题目管理 -->
+        {% if tab == 'questions' %}
+        <div class="admin-section">
+            <h2>题目管理 ({{ questions|length }})</h2>
+            <div class="admin-search">
+                <input type="text" id="questionSearch" class="form-control" placeholder="搜索题目...">
+            </div>
+            <div class="admin-table-wrapper">
+                <table class="admin-table" id="questionTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>标题</th>
+                            <th>分类</th>
+                            <th>题型</th>
+                            <th>难度</th>
+                            <th>状态</th>
+                            <th>有答案</th>
+                            <th>浏览量</th>
+                            <th>上传者</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for q in questions %}
+                        <tr>
+                            <td>{{ q.id }}</td>
+                            <td><a href="{{ url_for('question_detail', id=q.id) }}" target="_blank">{{ q.title[:30] }}{% if q.title|length > 30 %}...{% endif %}</a></td>
+                            <td>{{ q.category.name if q.category else '' }}</td>
+                            <td>
+                                {% if q.question_type == 'single_choice' %}单选
+                                {% elif q.question_type == 'multi_choice' %}多选
+                                {% elif q.question_type == 'experiment' %}实验
+                                {% elif q.question_type == 'calculation' %}计算
+                                {% else %}{{ q.question_type or '-' }}{% endif %}
+                            </td>
+                            <td>{% for i in range(q.difficulty) %}★{% endfor %}</td>
+                            <td><span class="status-badge status-{{ q.status }}">{{ q.status }}</span></td>
+                            <td>{{ '✅' if q.answer_visible else '❌' }}</td>
+                            <td>{{ q.view_count }}</td>
+                            <td>{{ q.author.username if q.author else '匿名' }}</td>
+                            <td class="action-cell">
+                                <a href="{{ url_for('edit_question', id=q.id) }}" class="btn btn-sm btn-outline" title="编辑">
+                                    <span class="material-icons">edit</span>
+                                </a>
+                                <form method="POST" action="{{ url_for('delete_question', id=q.id) }}"
+                                      style="display:inline" onsubmit="return confirm('确定删除？')">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="删除">
+                                        <span class="material-icons">delete</span>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('toggle_pin', id=q.id) }}"
+                                      style="display:inline">
+                                    <button type="submit" class="btn btn-sm btn-outline" title="置顶">
+                                        <span class="material-icons">{{ 'push_pin' if q.is_pinned else 'push_pin' }}</span>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('toggle_answer', id=q.id) }}"
+                                      style="display:inline">
+                                    <button type="submit" class="btn btn-sm btn-outline" title="切换答案可见">
+                                        <span class="material-icons">{{ 'visibility' if q.answer_visible else 'visibility_off' }}</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 用户管理 -->
+        {% if tab == 'users' and current_user.is_admin() %}
+        <div class="admin-section">
+            <h2>用户管理 ({{ users|length }})</h2>
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>邮箱</th>
+                            <th>角色</th>
+                            <th>学校</th>
+                            <th>注册时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>{{ u.username }}</td>
+                            <td>{{ u.email or '-' }}</td>
+                            <td>
+                                <span class="role-badge role-{{ u.role }}">{{ u.role }}</span>
+                            </td>
+                            <td>{{ u.school or '-' }}</td>
+                            <td>{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '' }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('set_user_role', id=u.id) }}" class="role-form">
+                                    <select name="role" class="form-control form-control-sm">
+                                        <option value="student" {% if u.role == 'student' %}selected{% endif %}>学生</option>
+                                        <option value="reviewer" {% if u.role == 'reviewer' %}selected{% endif %}>审核员</option>
+                                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>管理员</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline">更改</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 留言管理 -->
+        {% if tab == 'feedbacks' %}
+        <div class="admin-section">
+            <h2>留言管理 ({{ feedbacks|length }})</h2>
+            <div class="feedback-admin-list">
+                {% for fb in feedbacks %}
+                <div class="feedback-admin-card {% if not fb.is_read %}unread{% endif %}">
+                    <div class="feedback-admin-header">
+                        <span class="feedback-avatar">{{ fb.author.username[0] if fb.author else '匿' }}</span>
+                        <div>
+                            <strong>{{ fb.author.username if fb.author else '匿名用户' }}</strong>
+                            <span class="text-muted">{{ fb.created_at.strftime('%Y-%m-%d %H:%M') if fb.created_at else '' }}</span>
+                            {% if not fb.is_read %}<span class="badge">未读</span>{% endif %}
+                        </div>
+                    </div>
+                    <h4>{{ fb.subject }}</h4>
+                    <p>{{ fb.content }}</p>
+                    {% if fb.reply %}
+                    <div class="fb-reply">
+                        <strong>已回复：</strong>
+                        <p>{{ fb.reply }}</p>
+                    </div>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('reply_feedback', id=fb.id) }}" class="fb-reply-form">
+                        <textarea name="reply" class="form-control" placeholder="输入回复内容..." required></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm">回复</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <span class="material-icons empty-icon">mail_outline</span>
+                    <p>暂无留言</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 上传管理 -->
+        {% if tab == 'uploads' %}
+        <div class="admin-section">
+            <h2>PDF上传</h2>
+            <div class="form-card" style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:24px;margin-bottom:24px;">
+                <form method="POST" action="{{ url_for('admin_upload_pdf') }}" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>上传PDF文件</label>
+                        <div class="file-upload-area">
+                            <input type="file" name="pdf_file" accept=".pdf" required>
+                            <span class="material-icons">picture_as_pdf</span>
+                            <p>点击或拖拽PDF文件到此处</p>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>试卷名称</label>
+                        <input type="text" name="exam_name" class="form-control" placeholder="如：2024年高考物理全国乙卷">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>试卷类型</label>
+                            <select name="exam_type" class="form-control">
+                                <option value="gaokao">高考真题</option>
+                                <option value="mock">名校模拟</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>年份</label>
+                            <input type="number" name="year" class="form-control" placeholder="2024">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="material-icons">cloud_upload</span> 上传PDF
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 套卷管理 -->
+        {% if tab == 'exams' %}
+        <div class="admin-section">
+            <h2>套卷管理 ({{ exams|length }})</h2>
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>类型</th>
+                            <th>年份</th>
+                            <th>省份</th>
+                            <th>题目数</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in exams %}
+                        <tr>
+                            <td>{{ exam.id }}</td>
+                            <td><a href="{{ url_for('exam_detail', id=exam.id) }}">{{ exam.name[:40] }}</a></td>
+                            <td><span class="exam-type {{ exam.exam_type }}">{% if exam.exam_type == 'gaokao' %}高考真题{% else %}名校模拟{% endif %}</span></td>
+                            <td>{{ exam.year or '-' }}</td>
+                            <td>{{ exam.province or '-' }}</td>
+                            <td>{{ exam.question_count }}</td>
+                            <td class="action-cell">
+                                <form method="POST" action="{{ url_for('delete_exam', id=exam.id) }}"
+                                      style="display:inline" onsubmit="return confirm('确定删除该套卷？')">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="删除">
+                                        <span class="material-icons">delete</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align:center;color:var(--text-muted);">暂无套卷</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.getElementById('questionSearch');
+    if (searchInput) {
+        searchInput.addEventListener('keyup', function() {
+            var filter = this.value.toLowerCase();
+            var rows = document.querySelectorAll('#questionTable tbody tr');
+            rows.forEach(function(row) {
+                var text = row.textContent.toLowerCase();
+                row.style.display = text.indexOf(filter) > -1 ? '' : 'none';
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

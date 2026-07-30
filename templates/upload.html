@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}上传题目 - 高中物理好题分享{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">upload_file</span> 上传好题</h1>
+            <p>分享你遇到的好题，让更多同学受益</p>
+        </div>
+
+        <div class="upload-layout">
+            <div class="upload-main">
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <span class="material-icons">edit_note</span>
+                        <span>题目信息</span>
+                    </div>
+                    <form method="POST" enctype="multipart/form-data" class="upload-form">
+                        <div class="form-group">
+                            <label for="title">题目标题 <span class="required">*</span></label>
+                            <input type="text" id="title" name="title" class="form-control"
+                                   placeholder="用一句话概括题目，例如：斜面体上的动力学问题" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="category_id">题目分类 <span class="required">*</span></label>
+                            <select id="category_id" name="category_id" class="form-control" required>
+                                <option value="">请选择分类</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="question_type">题型 <span class="required">*</span></label>
+                                <select id="question_type" name="question_type" class="form-control" required>
+                                    <option value="">请选择题型</option>
+                                    <option value="single_choice">单选题</option>
+                                    <option value="multi_choice">多选题</option>
+                                    <option value="experiment">实验题</option>
+                                    <option value="calculation">计算题</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="difficulty">难度等级</label>
+                                <select id="difficulty" name="difficulty" class="form-control">
+                                    <option value="1">1基础</option>
+                                    <option value="2" selected>2中档</option>
+                                    <option value="3">3压轴</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="source_type">来源类型</label>
+                                <select id="source_type" name="source_type" class="form-control">
+                                    <option value="">请选择来源类型</option>
+                                    <option value="高考真题">高考真题</option>
+                                    <option value="名校模考">名校模考</option>
+                                    <option value="经典母题">经典母题</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="source">来源详情</label>
+                                <input type="text" id="source" name="source" class="form-control"
+                                       placeholder="如：2024全国乙卷、必刷题等">
+                            </div>
+                        </div>
+
+                        <!-- 选项字段 -->
+                        <div class="form-card-header" style="margin-top:20px;">
+                            <span class="material-icons">checklist</span>
+                            <span>选项（选择题填写）</span>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="option_a">选项 A</label>
+                                <input type="text" id="option_a" name="option_a" class="form-control" placeholder="选项A内容">
+                            </div>
+                            <div class="form-group">
+                                <label for="option_b">选项 B</label>
+                                <input type="text" id="option_b" name="option_b" class="form-control" placeholder="选项B内容">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="option_c">选项 C</label>
+                                <input type="text" id="option_c" name="option_c" class="form-control" placeholder="选项C内容">
+                            </div>
+                            <div class="form-group">
+                                <label for="option_d">选项 D</label>
+                                <input type="text" id="option_d" name="option_d" class="form-control" placeholder="选项D内容">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top:20px;">
+                            <label for="content">题目内容 <span class="required">*</span></label>
+                            <textarea id="content" name="content" class="form-control textarea-lg"
+                                      placeholder="请详细输入题目内容，包括已知条件、物理量等。支持LaTeX数学公式（用 $$ 包裹）。" required></textarea>
+                            <div class="form-tip">
+                                <span class="material-icons">info</span>
+                                LaTeX公式示例: $$F=ma$$, $$E=mc^2$$, $$\frac{1}{2}mv^2$$
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="answer">参考答案 (可选)</label>
+                            <textarea id="answer" name="answer" class="form-control textarea-md"
+                                      placeholder="输入答案和解题过程。审核员审核后才会显示。"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="solution">详细解析 (可选)</label>
+                            <textarea id="solution" name="solution" class="form-control textarea-md"
+                                      placeholder="输入详细的解题思路和解析过程。"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="attachment">附件 (可选)</label>
+                            <div class="file-upload-area">
+                                <input type="file" id="attachment" name="attachment" class="file-input"
+                                       accept=".pdf,.png,.jpg,.jpeg,.gif">
+                                <span class="material-icons">cloud_upload</span>
+                                <p>点击或拖拽上传文件</p>
+                                <span style="font-size:12px;color:var(--text-muted);">支持 PDF、图片格式</span>
+                            </div>
+                        </div>
+
+                        {% if not current_user.is_reviewer() %}
+                        <div class="upload-notice">
+                            <span class="material-icons">info</span>
+                            <div>
+                                <strong>提交后需要审核员审核才会发布</strong>
+                                <p>请确保题目内容清晰、完整，审核通过后将显示在题库中。</p>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="upload-notice success">
+                            <span class="material-icons">verified</span>
+                            <div>
+                                <strong>审核员特权</strong>
+                                <p>作为审核员，你上传的题目将直接发布，无需等待审核。</p>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="form-actions">
+                            <a href="{{ url_for('questions') }}" class="btn btn-text">取消</a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <span class="material-icons">cloud_upload</span>
+                                {% if current_user.is_reviewer() %}发布题目{% else %}提交审核{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <aside class="upload-sidebar">
+                <div class="sidebar-card upload-tips">
+                    <h3><span class="material-icons">tips_and_updates</span> 上传指南</h3>
+                    <ul>
+                        <li>题目内容要完整，包括已知条件和问题</li>
+                        <li>标明题目来源，方便追溯</li>
+                        <li>如果是好题集萃，请注明题号</li>
+                        <li>答案请详细写出解题过程</li>
+                        <li>上传前请检查是否有错别字</li>
+                    </ul>
+                </div>
+                <div class="sidebar-card">
+                    <h3><span class="material-icons">school</span> 推荐上传</h3>
+                    <ul class="recommend-list">
+                        <li>经典高考真题</li>
+                        <li>名校模拟题</li>
+                        <li>多解法好题</li>
+                        <li>易错题总结</li>
+                        <li>创新题型</li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+{% endblock %}

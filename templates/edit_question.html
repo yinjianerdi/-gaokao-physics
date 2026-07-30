@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}编辑题目 - {{ question.title }}{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <div class="container">
+        <div class="page-header">
+            <h1><span class="material-icons">edit</span> 编辑题目</h1>
+            <p>修改题目信息</p>
+        </div>
+
+        <div class="upload-layout">
+            <div class="upload-main">
+                <div class="form-card">
+                    <form method="POST" class="upload-form">
+                        <div class="form-group">
+                            <label for="title">题目标题</label>
+                            <input type="text" id="title" name="title" class="form-control"
+                                   value="{{ question.title }}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="category_id">分类</label>
+                            <select id="category_id" name="category_id" class="form-control" required>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if cat.id == question.category_id %}selected{% endif %}>
+                                    {{ cat.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="question_type">题型</label>
+                                <select id="question_type" name="question_type" class="form-control">
+                                    <option value="">请选择题型</option>
+                                    <option value="single_choice" {% if question.question_type == 'single_choice' %}selected{% endif %}>单选题</option>
+                                    <option value="multi_choice" {% if question.question_type == 'multi_choice' %}selected{% endif %}>多选题</option>
+                                    <option value="experiment" {% if question.question_type == 'experiment' %}selected{% endif %}>实验题</option>
+                                    <option value="calculation" {% if question.question_type == 'calculation' %}selected{% endif %}>计算题</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="difficulty">难度</label>
+                                <select id="difficulty" name="difficulty" class="form-control">
+                                    <option value="1" {% if question.difficulty == 1 %}selected{% endif %}>1基础</option>
+                                    <option value="2" {% if question.difficulty == 2 %}selected{% endif %}>2中档</option>
+                                    <option value="3" {% if question.difficulty == 3 %}selected{% endif %}>3压轴</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="source_type">来源类型</label>
+                                <select id="source_type" name="source_type" class="form-control">
+                                    <option value="">请选择</option>
+                                    <option value="高考真题" {% if question.source_type == '高考真题' %}selected{% endif %}>高考真题</option>
+                                    <option value="名校模考" {% if question.source_type == '名校模考' %}selected{% endif %}>名校模考</option>
+                                    <option value="经典母题" {% if question.source_type == '经典母题' %}selected{% endif %}>经典母题</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="source">来源详情</label>
+                                <input type="text" id="source" name="source" class="form-control"
+                                       value="{{ question.source or '' }}">
+                            </div>
+                        </div>
+
+                        <!-- 选项字段 -->
+                        <div class="form-card-header" style="margin-top:20px;">
+                            <span class="material-icons">checklist</span>
+                            <span>选项（选择题填写）</span>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="option_a">选项 A</label>
+                                <input type="text" id="option_a" name="option_a" class="form-control"
+                                       value="{{ question.option_a or '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="option_b">选项 B</label>
+                                <input type="text" id="option_b" name="option_b" class="form-control"
+                                       value="{{ question.option_b or '' }}">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="option_c">选项 C</label>
+                                <input type="text" id="option_c" name="option_c" class="form-control"
+                                       value="{{ question.option_c or '' }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="option_d">选项 D</label>
+                                <input type="text" id="option_d" name="option_d" class="form-control"
+                                       value="{{ question.option_d or '' }}">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top:20px;">
+                            <label for="content">题目内容</label>
+                            <textarea id="content" name="content" class="form-control textarea-lg" required>{{ question.content }}</textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="answer">参考答案</label>
+                            <textarea id="answer" name="answer" class="form-control textarea-md">{{ question.answer or '' }}</textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="solution">详细解析</label>
+                            <textarea id="solution" name="solution" class="form-control textarea-md"
+                                      placeholder="输入详细的解题思路和解析过程。">{{ question.solution or '' }}</textarea>
+                        </div>
+
+                        {% if current_user.is_admin() or current_user.is_reviewer() %}
+                        <div class="form-group">
+                            <label class="form-checkbox">
+                                <input type="checkbox" name="answer_visible" {% if question.answer_visible %}checked{% endif %}>
+                                <span>公开答案</span>
+                            </label>
+                        </div>
+                        {% endif %}
+
+                        <div class="form-actions">
+                            <a href="{{ url_for('question_detail', id=question.id) }}" class="btn btn-text">取消</a>
+                            <button type="submit" class="btn btn-primary">保存修改</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
